@@ -19,6 +19,10 @@
       --accent: #2563eb;
       --accent-soft: #eff6ff;
       --accent-hover: #1d4ed8;
+      --green: #047857;
+      --green-soft: #ecfdf5;
+      --green-border: #a7f3d0;
+      --green-hover: #065f46;
       --tag-bg: #f3f4f6;
       --warn-bg: #fef3c7;
       --warn-text: #92400e;
@@ -289,6 +293,63 @@
       color: var(--text);
     }
 
+    /* 資料閲覧可のみ絞り込みチェック行 */
+    .filter-extra-row {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .viewable-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #374151;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s;
+    }
+    .viewable-toggle:hover {
+      border-color: var(--green-border);
+      background: var(--green-soft);
+      color: var(--green);
+    }
+    .viewable-toggle.active {
+      border-color: var(--green);
+      background: var(--green-soft);
+      color: var(--green);
+    }
+    .viewable-toggle input {
+      accent-color: var(--green);
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      cursor: pointer;
+    }
+    .viewable-cnt {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 0 7px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    .viewable-toggle.active .viewable-cnt {
+      border-color: var(--green-border);
+      color: var(--green);
+    }
+
     .toolbar {
       display: flex;
       align-items: center;
@@ -390,10 +451,20 @@
       padding: 4px 10px;
       border-radius: 0 6px 6px 0;
     }
+    .card-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 6px;
+    }
     .tag-row {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
+      flex: 1;
+      min-width: 160px;
     }
     .tag-btn {
       border: 1px solid var(--border);
@@ -408,6 +479,33 @@
       border-color: var(--accent);
       color: var(--accent);
       background: var(--accent-soft);
+    }
+
+    /* 資料プレビューボタン */
+    .view-doc-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid var(--green-border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .view-doc-btn:hover {
+      background: var(--green);
+      border-color: var(--green);
+      color: #ffffff;
+    }
+    .view-doc-btn svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
     }
 
     .empty-state {
@@ -700,6 +798,15 @@
         </select>
       </div>
     </div>
+
+    <!-- 資料閲覧可のみ絞り込みチェック -->
+    <div class="filter-extra-row">
+      <label id="viewableToggleLabel" class="viewable-toggle">
+        <input type="checkbox" id="viewableOnlyCheck" />
+        <span>資料閲覧可のみ表示</span>
+        <span id="viewableCountBadge" class="viewable-cnt">0</span>
+      </label>
+    </div>
   </section>
 
   <div class="toolbar">
@@ -748,8 +855,8 @@
 </div>
 
 <footer>
-  <span>※ 本画面には目録情報のみが表示されます（資料原本は非公開管理）。</span>
-  <span id="versionInfo">v1.3.0</span>
+  <span>※ 許可されたサークルの資料のみ閲覧ボタンが表示されます（その他は目録のみ表示）。</span>
+  <span id="versionInfo">v1.4.0</span>
 </footer>
 
 <script>
@@ -759,14 +866,14 @@
   // ==============================================================
   const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyD1TJ6ESib-rGEermbqQ3IDDsgtBCrpzxfPLAHboyPZ9pp8hA4aWrWrKiOjsNZtZrD/exec";
 
-  const CACHE_KEY = "kasetsu_catalog_cache_v1_2";
+  const CACHE_KEY = "kasetsu_catalog_cache_v1_4";
   const PAGE_SIZE = 50;
   const QUICK_TAG_LIMIT = 8;
 
   // 動作確認用ダミーデータ
   const DEMO_DATA = {
-    updatedAt: "2026-12-30 12:00 (デモ)",
-    adminComment: "全国のサークル例会資料を検索できます。気になる資料がありましたら、各サークルまでお気軽にお問い合わせください。",
+    updatedAt: "2026-12-31 02:00 (デモ)",
+    adminComment: "全国のサークル例会資料を検索できます。公開許可のあるサークル資料は「資料を見る」から閲覧できます。",
     items: [
       {
         ym: "2026-11", circle: "多摩たのしい授業サークル",
@@ -774,7 +881,8 @@
         author: "高野圭",
         keywords: ["力と運動", "高校物理", "授業記録", "慣性の法則"],
         summary: "40人学級での予想分布と討論の盛り上がり、生徒の感想変化をまとめた実践報告。",
-        memo: "配付プリントの改訂ポイントあり"
+        memo: "配付プリントの改訂ポイントあり",
+        viewUrl: "https://drive.google.com/file/d/DEMO_ID/view"
       }
     ]
   };
@@ -803,6 +911,9 @@
   const monthSelect = $("monthSelect");
   const circleSelect = $("circleSelect");
   const sortSelect = $("sortSelect");
+  const viewableToggleLabel = $("viewableToggleLabel");
+  const viewableOnlyCheck = $("viewableOnlyCheck");
+  const viewableCountBadge = $("viewableCountBadge");
   const resultList = $("resultList");
   const hitCount = $("hitCount");
   const totalHint = $("totalHint");
@@ -836,6 +947,14 @@
       .replace(/'/g, "&#39;");
   }
 
+  function sanitizeDriveUrl(url) {
+    const s = String(url || "").trim();
+    if (/^https:\/\/drive\.google\.com\/file\/d\/[A-Za-z0-9_%-]+\/view(?:\?.*)?$/.test(s)) {
+      return s;
+    }
+    return "";
+  }
+
   function renderAdminComment(comment) {
     const text = String(comment || "").trim();
     if (text) {
@@ -860,14 +979,12 @@
     return s || "記載なし";
   }
 
-  // 複数著者（「、」区切り）を一覧集計用に分割
   function splitAuthors(authorStr) {
     const s = normalizeAuthor(authorStr);
     if (!s || s === "記載なし") return [];
     return s.split("、").map(a => a.trim()).filter(a => a && a !== "記載なし");
   }
 
-  // キーワードの記号ゆれ（《》『』「」#など）を軽く揃えて表示名を統一
   function cleanKeywordLabel(raw) {
     let s = String(raw || "").trim();
     s = s.replace(/^[#＃\s]+/, "");
@@ -901,6 +1018,7 @@
       const authorList = splitAuthors(author);
       const keywords = Array.isArray(item.keywords) ? item.keywords : [];
       const cleanKeywords = [...new Set(keywords.map(cleanKeywordLabel).filter(Boolean))];
+      const viewUrl = sanitizeDriveUrl(item.viewUrl);
       const searchBlob = normalizeForSearch([
         item.ym,
         fy ? `${fy}年度` : "",
@@ -922,13 +1040,13 @@
         fy,
         keywords,
         cleanKeywords,
+        viewUrl,
         searchBlob,
         searchBlobCompact
       };
     });
   }
 
-  // 現在の検索窓に入っているトークン集合（選択中ハイライト判定用）
   function getActiveSearchTerms() {
     const raw = keywordInput.value.trim();
     if (!raw) return [];
@@ -941,7 +1059,6 @@
     return getActiveSearchTerms().some(t => normalizeCompact(t) === target);
   }
 
-  // 検索窓にAND追加（すでに入っていれば解除するトグル動作）
   function toggleSearchTerm(term) {
     const clean = String(term || "").trim().replace(/[\s\u3000]+/g, "");
     if (!clean) return;
@@ -957,9 +1074,8 @@
     applyFilters(true);
   }
 
-  // 著者・キーワードの件数集計（重複キーを統合）
   function aggregateFacets(items, mode) {
-    const map = new Map(); // normalizedKey -> { label, count }
+    const map = new Map();
     items.forEach(item => {
       const list = mode === "author" ? item.authorList : item.cleanKeywords;
       const seenInItem = new Set();
@@ -988,7 +1104,6 @@
     return list;
   }
 
-  // 検索窓下のボタン件数＆定番タグ（上位8個）を更新
   function updateDiscoverBar() {
     const baseItems = filteredItems;
     const authors = aggregateFacets(baseItems, "author");
@@ -1073,7 +1188,8 @@
       keywordInput.value.trim() ||
       fySelect.value ||
       monthSelect.value ||
-      circleSelect.value
+      circleSelect.value ||
+      viewableOnlyCheck.checked
     );
   }
 
@@ -1085,9 +1201,13 @@
     const fyVal = fySelect.value ? Number(fySelect.value) : null;
     const monthVal = monthSelect.value ? Number(monthSelect.value) : null;
     const circleVal = circleSelect.value;
+    const viewableOnly = viewableOnlyCheck.checked;
     const sortVal = sortSelect.value;
 
-    filteredItems = allItems.filter(item => {
+    viewableToggleLabel.classList.toggle("active", viewableOnly);
+
+    // 先に閲覧可チェック以外の条件で絞り込み、「今の条件のうち何件閲覧可か」を算出
+    const baseMatched = allItems.filter(item => {
       if (fyVal !== null && item.fy !== fyVal) return false;
       if (monthVal !== null && item.month !== monthVal) return false;
       if (circleVal && item.circle !== circleVal) return false;
@@ -1098,6 +1218,13 @@
       }
       return true;
     });
+
+    const viewableInBase = baseMatched.filter(item => Boolean(item.viewUrl)).length;
+    viewableCountBadge.textContent = viewableInBase.toLocaleString();
+
+    filteredItems = viewableOnly
+      ? baseMatched.filter(item => Boolean(item.viewUrl))
+      : baseMatched;
 
     if (sortVal === "ym_desc") {
       filteredItems.sort((a, b) => (b.ym || "").localeCompare(a.ym || "") || a.circle.localeCompare(b.circle, "ja"));
@@ -1122,7 +1249,7 @@
       resultList.innerHTML = `
         <div class="empty-state">
           条件に一致する資料が見つかりませんでした。<br>
-          年度や月の指定を外すか、別のキーワードでお試しください。
+          絞り込み条件を外すか、別のキーワードでお試しください。
         </div>`;
       moreWrap.style.display = "none";
       return;
@@ -1143,6 +1270,24 @@
         : "";
       const authorClickTerm = item.authorList.length === 1 ? item.authorList[0] : item.author;
 
+      const viewBtnHtml = item.viewUrl
+        ? `<a href="${escapeHtml(item.viewUrl)}" target="_blank" rel="noopener noreferrer" class="view-doc-btn">
+             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+               <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+               <polyline points="15 3 21 3 21 9"></polyline>
+               <line x1="10" y1="14" x2="21" y2="3"></line>
+             </svg>
+             <span>資料を見る</span>
+           </a>`
+        : "";
+
+      const bottomHtml = (tagsHtml || viewBtnHtml)
+        ? `<div class="card-bottom">
+             <div class="tag-row">${tagsHtml}</div>
+             ${viewBtnHtml}
+           </div>`
+        : "";
+
       return `
         <article class="card">
           <div class="card-meta">
@@ -1153,7 +1298,7 @@
           <h2 class="card-title">${escapeHtml(item.title)}</h2>
           ${summaryHtml}
           ${memoHtml}
-          ${tagsHtml ? `<div class="tag-row">${tagsHtml}</div>` : ""}
+          ${bottomHtml}
         </article>
       `;
     }).join("");
@@ -1178,12 +1323,10 @@
       ? "著者名で絞り込み..."
       : "キーワードで絞り込み...";
 
-    // 絞り込み中のときだけ連動トグルを表示（初期ON）
     const isFiltered = hasAnyFilterActive();
     modalScopeLabel.style.display = isFiltered ? "inline-flex" : "none";
     modalScopeCheck.checked = true;
 
-    // 「2件以上のみ」スイッチはキーワード一覧時のみ表示
     modalMinCountLabel.style.display = mode === "keyword" ? "inline-flex" : "none";
     modalMinCountCheck.checked = false;
 
@@ -1303,12 +1446,14 @@
   monthSelect.addEventListener("change", () => applyFilters(true));
   circleSelect.addEventListener("change", () => applyFilters(true));
   sortSelect.addEventListener("change", () => applyFilters(true));
+  viewableOnlyCheck.addEventListener("change", () => applyFilters(true));
 
   resetBtn.addEventListener("click", () => {
     keywordInput.value = "";
     fySelect.value = "";
     monthSelect.value = "";
     circleSelect.value = "";
+    viewableOnlyCheck.checked = false;
     applyFilters(true);
   });
 
@@ -1356,14 +1501,12 @@
     closeModal();
   });
 
-  // 定番タグチラ見せのクリック
   quickTagsWrap.addEventListener("click", e => {
     const btn = e.target.closest("[data-toggle-term]");
     if (!btn) return;
     toggleSearchTerm(btn.dataset.toggleTerm);
   });
 
-  // カード内のクリック（サークル絞り込み／著者・タグのAND追加）
   resultList.addEventListener("click", e => {
     const circleBtn = e.target.closest("[data-circle]");
     if (circleBtn) {
