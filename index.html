@@ -36,6 +36,9 @@
       color: var(--text);
       line-height: 1.6;
     }
+    body.modal-open {
+      overflow: hidden;
+    }
     header {
       background: var(--card);
       border-bottom: 1px solid var(--border);
@@ -145,7 +148,7 @@
     }
     .search-row {
       position: relative;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .search-input {
       width: 100%;
@@ -172,6 +175,94 @@
     }
     .clear-x.show { display: block; }
 
+    /* 著者・キーワード一覧ボタン＆定番タグチラ見せエリア */
+    .discover-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .discover-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .picker-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid #bfdbfe;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .picker-btn:hover {
+      background: #dbeafe;
+      border-color: var(--accent);
+    }
+    .picker-count {
+      background: #ffffff;
+      color: var(--accent);
+      border-radius: 999px;
+      padding: 0 7px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    .discover-hint {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .quick-tags-wrap {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .quick-tags-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-right: 2px;
+    }
+    .quick-chip {
+      border: 1px solid var(--border);
+      background: var(--tag-bg);
+      color: #374151;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 0.77rem;
+      cursor: pointer;
+      transition: all 0.12s;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .quick-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .quick-chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .quick-chip .chip-cnt {
+      opacity: 0.72;
+      font-size: 0.72rem;
+    }
+
     .select-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -179,6 +270,7 @@
     }
     @media (max-width: 720px) {
       .select-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .discover-hint { width: 100%; }
     }
     .field label {
       display: block;
@@ -342,6 +434,186 @@
     }
     .btn-primary:hover { background: var(--accent-hover); }
 
+    /* ポップアップ（モーダル） */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.52);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-dialog {
+      background: var(--card);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 680px;
+      max-height: 84vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.22);
+      overflow: hidden;
+    }
+    @media (max-width: 600px) {
+      .modal-backdrop {
+        padding: 10px;
+        align-items: flex-end;
+      }
+      .modal-dialog {
+        max-height: 86vh;
+        border-radius: 14px;
+      }
+    }
+    .modal-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    .modal-close {
+      border: none;
+      background: var(--tag-bg);
+      color: var(--text);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 1.2rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .modal-close:hover { background: #e5e7eb; }
+
+    .modal-controls {
+      padding: 12px 16px;
+      background: #f9fafb;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal-search {
+      width: 100%;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+      background: #ffffff;
+    }
+    .modal-search:focus { border-color: var(--accent); }
+    .modal-options {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.8rem;
+    }
+    .sort-toggle {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+    .sort-toggle button {
+      border: none;
+      background: transparent;
+      padding: 5px 11px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .sort-toggle button.active {
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .modal-checks {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      color: #4b5563;
+    }
+    .modal-checks label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .modal-body {
+      padding: 14px 16px 18px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .modal-subinfo {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+    .modal-chip-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .modal-chip {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.84rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.12s;
+    }
+    .modal-chip:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .modal-chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .modal-chip .chip-cnt {
+      font-size: 0.75rem;
+      background: var(--tag-bg);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 0 7px;
+      line-height: 1.5;
+    }
+    .modal-chip.active .chip-cnt {
+      background: rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+    }
+    .modal-empty {
+      text-align: center;
+      padding: 28px 12px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
     footer {
       max-width: 980px;
       margin: 24px auto 0;
@@ -390,6 +662,22 @@
       <button type="button" id="clearKeywordBtn" class="clear-x" aria-label="検索語をクリア">×</button>
     </div>
 
+    <!-- 著者・キーワード一覧ボタン＆定番タグチラ見せ -->
+    <div class="discover-bar">
+      <div class="discover-actions">
+        <button type="button" id="openAuthorModalBtn" class="picker-btn">
+          <span>著者から探す</span>
+          <span id="authorCountBadge" class="picker-count">0</span>
+        </button>
+        <button type="button" id="openKeywordModalBtn" class="picker-btn">
+          <span>キーワード一覧</span>
+          <span id="keywordCountBadge" class="picker-count">0</span>
+        </button>
+        <span class="discover-hint">タップで検索窓に追加（AND検索）</span>
+      </div>
+      <div id="quickTagsWrap" class="quick-tags-wrap" style="display:none;"></div>
+    </div>
+
     <div class="select-grid">
       <div class="field">
         <label for="fySelect">年度（4月〜翌3月）</label>
@@ -426,9 +714,42 @@
   </div>
 </main>
 
+<!-- 著者・キーワード一覧ポップアップ -->
+<div id="pickerModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h2 id="modalTitle" class="modal-title">一覧</h2>
+      <button type="button" id="modalCloseBtn" class="modal-close" aria-label="閉じる">×</button>
+    </div>
+    <div class="modal-controls">
+      <input type="search" id="modalFilterInput" class="modal-search" placeholder="一覧内を絞り込み..." autocomplete="off" />
+      <div class="modal-options">
+        <div class="sort-toggle" role="group" aria-label="並び順">
+          <button type="button" id="sortCountBtn" class="active">件数順</button>
+          <button type="button" id="sortAlphaBtn">五十音順</button>
+        </div>
+        <div class="modal-checks">
+          <label id="modalScopeLabel" style="display:none;">
+            <input type="checkbox" id="modalScopeCheck" checked />
+            現在の絞り込み結果に連動
+          </label>
+          <label id="modalMinCountLabel" style="display:none;">
+            <input type="checkbox" id="modalMinCountCheck" />
+            2件以上のみ
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="modal-body">
+      <p id="modalSubinfo" class="modal-subinfo"></p>
+      <div id="modalChipGrid" class="modal-chip-grid"></div>
+    </div>
+  </div>
+</div>
+
 <footer>
   <span>※ 本画面には目録情報のみが表示されます（資料原本は非公開管理）。</span>
-  <span id="versionInfo">v1.2.0</span>
+  <span id="versionInfo">v1.3.0</span>
 </footer>
 
 <script>
@@ -440,6 +761,7 @@
 
   const CACHE_KEY = "kasetsu_catalog_cache_v1_2";
   const PAGE_SIZE = 50;
+  const QUICK_TAG_LIMIT = 8;
 
   // 動作確認用ダミーデータ
   const DEMO_DATA = {
@@ -462,12 +784,21 @@
   let filteredItems = [];
   let visibleCount = PAGE_SIZE;
 
+  // ポップアップ状態
+  let modalMode = null; // "author" | "keyword" | null
+  let modalSort = "count"; // "count" | "alpha"
+
   // DOM参照
   const $ = id => document.getElementById(id);
   const adminBanner = $("adminBanner");
   const adminCommentText = $("adminCommentText");
   const keywordInput = $("keywordInput");
   const clearKeywordBtn = $("clearKeywordBtn");
+  const openAuthorModalBtn = $("openAuthorModalBtn");
+  const openKeywordModalBtn = $("openKeywordModalBtn");
+  const authorCountBadge = $("authorCountBadge");
+  const keywordCountBadge = $("keywordCountBadge");
+  const quickTagsWrap = $("quickTagsWrap");
   const fySelect = $("fySelect");
   const monthSelect = $("monthSelect");
   const circleSelect = $("circleSelect");
@@ -480,6 +811,20 @@
   const moreBtn = $("moreBtn");
   const statusText = $("statusText");
   const refreshBtn = $("refreshBtn");
+
+  // ポップアップDOM参照
+  const pickerModal = $("pickerModal");
+  const modalTitle = $("modalTitle");
+  const modalCloseBtn = $("modalCloseBtn");
+  const modalFilterInput = $("modalFilterInput");
+  const sortCountBtn = $("sortCountBtn");
+  const sortAlphaBtn = $("sortAlphaBtn");
+  const modalScopeLabel = $("modalScopeLabel");
+  const modalScopeCheck = $("modalScopeCheck");
+  const modalMinCountLabel = $("modalMinCountLabel");
+  const modalMinCountCheck = $("modalMinCountCheck");
+  const modalSubinfo = $("modalSubinfo");
+  const modalChipGrid = $("modalChipGrid");
 
   // ユーティリティ
   function escapeHtml(str) {
@@ -515,6 +860,31 @@
     return s || "記載なし";
   }
 
+  // 複数著者（「、」区切り）を一覧集計用に分割
+  function splitAuthors(authorStr) {
+    const s = normalizeAuthor(authorStr);
+    if (!s || s === "記載なし") return [];
+    return s.split("、").map(a => a.trim()).filter(a => a && a !== "記載なし");
+  }
+
+  // キーワードの記号ゆれ（《》『』「」#など）を軽く揃えて表示名を統一
+  function cleanKeywordLabel(raw) {
+    let s = String(raw || "").trim();
+    s = s.replace(/^[#＃\s]+/, "");
+    s = s.replace(/^[《『「【]+|[》』」】]+$/g, "");
+    return s.trim();
+  }
+
+  function normalizeForSearch(str) {
+    return String(str || "")
+      .toLowerCase()
+      .normalize("NFKC");
+  }
+
+  function normalizeCompact(str) {
+    return normalizeForSearch(str).replace(/[\s\u3000]+/g, "");
+  }
+
   function parseYm(ym) {
     const m = String(ym || "").match(/^(\d{4})-(\d{2})$/);
     if (!m) return { year: null, month: null, fy: null };
@@ -524,17 +894,13 @@
     return { year, month, fy };
   }
 
-  function normalizeForSearch(str) {
-    return String(str || "")
-      .toLowerCase()
-      .normalize("NFKC");
-  }
-
   function prepareItems(rawItems) {
     return (rawItems || []).map(item => {
       const { year, month, fy } = parseYm(item.ym);
       const author = normalizeAuthor(item.author);
+      const authorList = splitAuthors(author);
       const keywords = Array.isArray(item.keywords) ? item.keywords : [];
+      const cleanKeywords = [...new Set(keywords.map(cleanKeywordLabel).filter(Boolean))];
       const searchBlob = normalizeForSearch([
         item.ym,
         fy ? `${fy}年度` : "",
@@ -547,8 +913,109 @@
         item.memo
       ].join(" "));
       const searchBlobCompact = searchBlob.replace(/[\s\u3000]+/g, "");
-      return { ...item, author, year, month, fy, keywords, searchBlob, searchBlobCompact };
+      return {
+        ...item,
+        author,
+        authorList,
+        year,
+        month,
+        fy,
+        keywords,
+        cleanKeywords,
+        searchBlob,
+        searchBlobCompact
+      };
     });
+  }
+
+  // 現在の検索窓に入っているトークン集合（選択中ハイライト判定用）
+  function getActiveSearchTerms() {
+    const raw = keywordInput.value.trim();
+    if (!raw) return [];
+    return raw.split(/[\s\u3000]+/).filter(Boolean);
+  }
+
+  function isTermSelected(term) {
+    const target = normalizeCompact(term);
+    if (!target) return false;
+    return getActiveSearchTerms().some(t => normalizeCompact(t) === target);
+  }
+
+  // 検索窓にAND追加（すでに入っていれば解除するトグル動作）
+  function toggleSearchTerm(term) {
+    const clean = String(term || "").trim().replace(/[\s\u3000]+/g, "");
+    if (!clean) return;
+    const target = normalizeCompact(clean);
+    const current = getActiveSearchTerms();
+    const exists = current.some(t => normalizeCompact(t) === target);
+
+    const next = exists
+      ? current.filter(t => normalizeCompact(t) !== target)
+      : [...current, clean];
+
+    keywordInput.value = next.join(" ");
+    applyFilters(true);
+  }
+
+  // 著者・キーワードの件数集計（重複キーを統合）
+  function aggregateFacets(items, mode) {
+    const map = new Map(); // normalizedKey -> { label, count }
+    items.forEach(item => {
+      const list = mode === "author" ? item.authorList : item.cleanKeywords;
+      const seenInItem = new Set();
+      list.forEach(label => {
+        const key = normalizeCompact(label);
+        if (!key || seenInItem.has(key)) return;
+        seenInItem.add(key);
+        const existing = map.get(key);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          map.set(key, { label, count: 1 });
+        }
+      });
+    });
+    return [...map.values()];
+  }
+
+  function sortFacets(facets, sortBy) {
+    const list = [...facets];
+    if (sortBy === "alpha") {
+      list.sort((a, b) => a.label.localeCompare(b.label, "ja") || b.count - a.count);
+    } else {
+      list.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "ja"));
+    }
+    return list;
+  }
+
+  // 検索窓下のボタン件数＆定番タグ（上位8個）を更新
+  function updateDiscoverBar() {
+    const baseItems = filteredItems;
+    const authors = aggregateFacets(baseItems, "author");
+    const keywords = sortFacets(aggregateFacets(baseItems, "keyword"), "count");
+
+    authorCountBadge.textContent = authors.length.toLocaleString();
+    keywordCountBadge.textContent = keywords.length.toLocaleString();
+
+    if (keywords.length === 0) {
+      quickTagsWrap.style.display = "none";
+      quickTagsWrap.innerHTML = "";
+      return;
+    }
+
+    const topKeywords = keywords.slice(0, QUICK_TAG_LIMIT);
+    const chipsHtml = topKeywords.map(k => {
+      const active = isTermSelected(k.label);
+      return `
+        <button type="button" class="quick-chip${active ? " active" : ""}" data-toggle-term="${escapeHtml(k.label)}">
+          <span>#${escapeHtml(k.label)}</span>
+          <span class="chip-cnt">${k.count}</span>
+        </button>
+      `;
+    }).join("");
+
+    quickTagsWrap.innerHTML = `<span class="quick-tags-label">定番：</span>${chipsHtml}`;
+    quickTagsWrap.style.display = "flex";
   }
 
   function buildFilterOptions() {
@@ -601,6 +1068,15 @@
     circleSelect.value = prevCircle;
   }
 
+  function hasAnyFilterActive() {
+    return Boolean(
+      keywordInput.value.trim() ||
+      fySelect.value ||
+      monthSelect.value ||
+      circleSelect.value
+    );
+  }
+
   function applyFilters(resetPage = true) {
     const rawKw = keywordInput.value.trim();
     clearKeywordBtn.classList.toggle("show", rawKw.length > 0);
@@ -631,10 +1107,10 @@
       filteredItems.sort((a, b) => a.circle.localeCompare(b.circle, "ja") || (b.ym || "").localeCompare(a.ym || ""));
     }
 
-    const hasActiveFilter = Boolean(rawKw || fyVal !== null || monthVal !== null || circleVal);
-    resetBtn.disabled = !hasActiveFilter;
+    resetBtn.disabled = !hasAnyFilterActive();
 
     if (resetPage) visibleCount = PAGE_SIZE;
+    updateDiscoverBar();
     renderList();
   }
 
@@ -655,22 +1131,24 @@
     const slice = filteredItems.slice(0, visibleCount);
     const html = slice.map(item => {
       const ymLabel = item.ym ? escapeHtml(item.ym.replace("-", "年") + "月") : "年月不明";
-      const tagsHtml = item.keywords.map(k =>
-        `<button type="button" class="tag-btn" data-keyword="${escapeHtml(k)}">#${escapeHtml(k)}</button>`
-      ).join("");
+      const tagsHtml = item.keywords.map(k => {
+        const clean = cleanKeywordLabel(k) || k;
+        return `<button type="button" class="tag-btn" data-toggle-term="${escapeHtml(clean)}">#${escapeHtml(k)}</button>`;
+      }).join("");
       const memoHtml = item.memo
         ? `<p class="card-memo">メモ：${escapeHtml(item.memo)}</p>`
         : "";
       const summaryHtml = item.summary
         ? `<p class="card-summary">${escapeHtml(item.summary)}</p>`
         : "";
+      const authorClickTerm = item.authorList.length === 1 ? item.authorList[0] : item.author;
 
       return `
         <article class="card">
           <div class="card-meta">
             <span class="ym-pill">${ymLabel}</span>
             <button type="button" class="circle-pill" data-circle="${escapeHtml(item.circle)}">${escapeHtml(item.circle)}</button>
-            <button type="button" class="author-btn" data-keyword="${escapeHtml(item.author)}">著者：${escapeHtml(item.author)}</button>
+            <button type="button" class="author-btn" data-toggle-term="${escapeHtml(authorClickTerm)}">著者：${escapeHtml(item.author)}</button>
           </div>
           <h2 class="card-title">${escapeHtml(item.title)}</h2>
           ${summaryHtml}
@@ -691,6 +1169,76 @@
     }
   }
 
+  // ポップアップ制御
+  function openModal(mode) {
+    modalMode = mode;
+    modalFilterInput.value = "";
+    modalTitle.textContent = mode === "author" ? "著者から探す" : "キーワード一覧";
+    modalFilterInput.placeholder = mode === "author"
+      ? "著者名で絞り込み..."
+      : "キーワードで絞り込み...";
+
+    // 絞り込み中のときだけ連動トグルを表示（初期ON）
+    const isFiltered = hasAnyFilterActive();
+    modalScopeLabel.style.display = isFiltered ? "inline-flex" : "none";
+    modalScopeCheck.checked = true;
+
+    // 「2件以上のみ」スイッチはキーワード一覧時のみ表示
+    modalMinCountLabel.style.display = mode === "keyword" ? "inline-flex" : "none";
+    modalMinCountCheck.checked = false;
+
+    renderModalList();
+    pickerModal.classList.add("open");
+    document.body.classList.add("modal-open");
+  }
+
+  function closeModal() {
+    pickerModal.classList.remove("open");
+    document.body.classList.remove("modal-open");
+    modalMode = null;
+  }
+
+  function renderModalList() {
+    if (!modalMode) return;
+
+    const useFiltered = hasAnyFilterActive() && modalScopeCheck.checked;
+    const sourceItems = useFiltered ? filteredItems : allItems;
+    let facets = aggregateFacets(sourceItems, modalMode);
+
+    if (modalMode === "keyword" && modalMinCountCheck.checked) {
+      facets = facets.filter(f => f.count >= 2);
+    }
+
+    const q = normalizeCompact(modalFilterInput.value);
+    if (q) {
+      facets = facets.filter(f => normalizeCompact(f.label).includes(q));
+    }
+
+    facets = sortFacets(facets, modalSort);
+
+    const scopeText = useFiltered
+      ? `現在の絞り込み結果（${sourceItems.length}件）から ${facets.length}件を表示中`
+      : `全データ（${sourceItems.length}件）から ${facets.length}件を表示中`;
+    modalSubinfo.textContent = `${scopeText}（タップで検索窓にAND追加／再タップで解除）`;
+
+    if (facets.length === 0) {
+      modalChipGrid.innerHTML = `<div class="modal-empty">一致する項目がありません。絞り込み語を消すか、「2件以上のみ」を外してください。</div>`;
+      return;
+    }
+
+    const prefix = modalMode === "keyword" ? "#" : "";
+    modalChipGrid.innerHTML = facets.map(f => {
+      const active = isTermSelected(f.label);
+      return `
+        <button type="button" class="modal-chip${active ? " active" : ""}" data-pick-term="${escapeHtml(f.label)}">
+          <span>${active ? "✓ " : ""}${prefix}${escapeHtml(f.label)}</span>
+          <span class="chip-cnt">${f.count}</span>
+        </button>
+      `;
+    }).join("");
+  }
+
+  // データ読み込み
   async function loadData(forceRefresh = false) {
     if (!GAS_API_URL) {
       renderAdminComment(DEMO_DATA.adminComment);
@@ -744,6 +1292,7 @@
     }
   }
 
+  // イベント登録
   keywordInput.addEventListener("input", () => applyFilters(true));
   clearKeywordBtn.addEventListener("click", () => {
     keywordInput.value = "";
@@ -770,6 +1319,51 @@
 
   refreshBtn.addEventListener("click", () => loadData(true));
 
+  // ポップアップ開閉・操作
+  openAuthorModalBtn.addEventListener("click", () => openModal("author"));
+  openKeywordModalBtn.addEventListener("click", () => openModal("keyword"));
+  modalCloseBtn.addEventListener("click", closeModal);
+  pickerModal.addEventListener("click", e => {
+    if (e.target === pickerModal) closeModal();
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && pickerModal.classList.contains("open")) {
+      closeModal();
+    }
+  });
+
+  modalFilterInput.addEventListener("input", renderModalList);
+  modalScopeCheck.addEventListener("change", renderModalList);
+  modalMinCountCheck.addEventListener("change", renderModalList);
+
+  sortCountBtn.addEventListener("click", () => {
+    modalSort = "count";
+    sortCountBtn.classList.add("active");
+    sortAlphaBtn.classList.remove("active");
+    renderModalList();
+  });
+  sortAlphaBtn.addEventListener("click", () => {
+    modalSort = "alpha";
+    sortAlphaBtn.classList.add("active");
+    sortCountBtn.classList.remove("active");
+    renderModalList();
+  });
+
+  modalChipGrid.addEventListener("click", e => {
+    const btn = e.target.closest("[data-pick-term]");
+    if (!btn) return;
+    toggleSearchTerm(btn.dataset.pickTerm);
+    closeModal();
+  });
+
+  // 定番タグチラ見せのクリック
+  quickTagsWrap.addEventListener("click", e => {
+    const btn = e.target.closest("[data-toggle-term]");
+    if (!btn) return;
+    toggleSearchTerm(btn.dataset.toggleTerm);
+  });
+
+  // カード内のクリック（サークル絞り込み／著者・タグのAND追加）
   resultList.addEventListener("click", e => {
     const circleBtn = e.target.closest("[data-circle]");
     if (circleBtn) {
@@ -778,10 +1372,9 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
-    const kwBtn = e.target.closest("[data-keyword]");
-    if (kwBtn) {
-      keywordInput.value = kwBtn.dataset.keyword;
-      applyFilters(true);
+    const termBtn = e.target.closest("[data-toggle-term]");
+    if (termBtn) {
+      toggleSearchTerm(termBtn.dataset.toggleTerm);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   });
