@@ -334,7 +334,7 @@
         type="search"
         id="keywordInput"
         class="search-input"
-        placeholder="キーワード検索（例：力と運動 実験、著者名、スペース区切りでAND検索）"
+        placeholder="キーワード検索（例：力と運動 実験、著者名、スペース有無どちらでも検索可）"
         autocomplete="off"
       />
       <button type="button" id="clearKeywordBtn" class="clear-x" aria-label="検索語をクリア">×</button>
@@ -378,87 +378,30 @@
 
 <footer>
   <span>※ 本画面には目録情報のみが表示されます（資料原本は非公開管理）。</span>
-  <span id="versionInfo">v1.0.0</span>
+  <span id="versionInfo">v1.1.0</span>
 </footer>
 
 <script>
 (() => {
   // ==============================================================
   // 【設定】GASをウェブアプリとしてデプロイしたURLをここに貼り付け
-  // 空欄 "" のまま開くと、下のダミーデータで動作確認できます。
   // ==============================================================
   const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyD1TJ6ESib-rGEermbqQ3IDDsgtBCrpzxfPLAHboyPZ9pp8hA4aWrWrKiOjsNZtZrD/exec";
 
-  const CACHE_KEY = "kasetsu_catalog_cache_v1";
+  const CACHE_KEY = "kasetsu_catalog_cache_v1_1";
   const PAGE_SIZE = 50;
 
-  // 動作確認用ダミーデータ（初期6サークル・複数年度を想定）
+  // 動作確認用ダミーデータ
   const DEMO_DATA = {
     updatedAt: "2026-12-30 12:00 (デモ)",
     items: [
       {
         ym: "2026-11", circle: "多摩たのしい授業サークル",
         title: "《力と運動》を高校物理基礎の導入でやってみた記録",
-        author: "高野 圭",
+        author: "高野圭",
         keywords: ["力と運動", "高校物理", "授業記録", "慣性の法則"],
         summary: "40人学級での予想分布と討論の盛り上がり、生徒の感想変化をまとめた実践報告。",
         memo: "配付プリントの改訂ポイントあり"
-      },
-      {
-        ym: "2026-11", circle: "札幌仮説サークル",
-        title: "ストローとクリップで作る簡単ベンハムのコマ",
-        author: "佐藤 健一",
-        keywords: ["ものづくり", "ベンハムのコマ", "光と色", "錯視"],
-        summary: "100円ショップ材料だけで30人分を20分で準備できる工作手順と回すコツ。",
-        memo: ""
-      },
-      {
-        ym: "2026-11", circle: "名古屋たのしい授業の会",
-        title: "《もしも原子が見えたなら》授業後の「原子モデル作り」",
-        author: "鈴木 真由美",
-        keywords: ["もしも原子が見えたなら", "発泡スチロール球", "分子模型", "小学校"],
-        summary: "分子模型づくりを通して子どもたちの気体イメージがどう変わったかの記録。",
-        memo: ""
-      },
-      {
-        ym: "2026-10", circle: "多摩たのしい授業サークル",
-        title: "《花と実》の季節外れ実践と身近な植物の調達リスト",
-        author: "中村 文",
-        keywords: ["花と実", "植物", "教材準備", "中学校"],
-        summary: "秋でも観察しやすい花と実の組み合わせと、スーパーで手に入る代替素材の提案。",
-        memo: ""
-      },
-      {
-        ym: "2026-07", circle: "大阪仮説サークル",
-        title: "CDホバークラフトの摩擦実験と自作アレンジ",
-        author: "山本 大輔",
-        keywords: ["力と運動", "ものづくり", "CDホバークラフト", "摩擦"],
-        summary: "風船の口金にペットボトルキャップを使い、繰り返し安定して滑らせる改良案。",
-        memo: ""
-      },
-      {
-        ym: "2026-02", circle: "福岡たのしい授業サークル",
-        title: "《磁石》の授業書で意外な予想が出た場面の分析",
-        author: "田中 陽子",
-        keywords: ["磁石", "授業記録", "予想変更", "小学校"],
-        summary: "クリップが連なる問題でクラスの意見が真っ二つに分かれた討論の逐語記録。",
-        memo: "2025年度（2月実施）のデータ確認用"
-      },
-      {
-        ym: "2025-11", circle: "仙台仮説サークル",
-        title: "《ばねと力》の実験器具を安価に自作する工夫",
-        author: "高橋 誠",
-        keywords: ["ばねと力", "実験器具", "ものづくり", "中学校"],
-        summary: "ホームセンターの部材で複数班分のばね実験スタンドを組み立てた製作メモ。",
-        memo: ""
-      },
-      {
-        ym: "2025-11", circle: "札幌仮説サークル",
-        title: "科学読み物『板倉聖宣の科学史』輪読会まとめ",
-        author: "伊藤 恵",
-        keywords: ["科学史", "読み物", "サークル運営"],
-        summary: "例会後半の30分で行った科学史テキストの輪読と参加者からの問いかけ一覧。",
-        memo: ""
       }
     ]
   };
@@ -495,6 +438,20 @@
       .replace(/'/g, "&#39;");
   }
 
+  // 日本語間のスペースを除去して著者名表示を統一（欧文名スペースは保持）
+  function normalizeAuthor(str) {
+    let s = String(str || "").trim();
+    if (!s) return "記載なし";
+    s = s.replace(
+      /([\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\u3400-\u4DBF々ヶヵー])[ \t\u3000]+(?=[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\u3400-\u4DBF々ヶヵー])/g,
+      "$1"
+    );
+    s = s.replace(/[ \t\u3000]*[、,，][ \t\u3000]*/g, "、");
+    s = s.replace(/[ \t\u3000]+([（(])/g, "$1");
+    s = s.replace(/[ \t\u3000]+/g, " ").trim();
+    return s || "記載なし";
+  }
+
   function parseYm(ym) {
     const m = String(ym || "").match(/^(\d{4})-(\d{2})$/);
     if (!m) return { year: null, month: null, fy: null };
@@ -513,6 +470,7 @@
   function prepareItems(rawItems) {
     return (rawItems || []).map(item => {
       const { year, month, fy } = parseYm(item.ym);
+      const author = normalizeAuthor(item.author);
       const keywords = Array.isArray(item.keywords) ? item.keywords : [];
       const searchBlob = normalizeForSearch([
         item.ym,
@@ -520,12 +478,14 @@
         month ? `${month}月` : "",
         item.circle,
         item.title,
-        item.author,
+        author,
         keywords.join(" "),
         item.summary,
         item.memo
       ].join(" "));
-      return { ...item, year, month, fy, keywords, searchBlob };
+      // スペースを詰めて検索された場合にも対応する裏テキスト
+      const searchBlobCompact = searchBlob.replace(/[\s\u3000]+/g, "");
+      return { ...item, author, year, month, fy, keywords, searchBlob, searchBlobCompact };
     });
   }
 
@@ -583,12 +543,12 @@
     circleSelect.value = prevCircle;
   }
 
-  // 絞り込み＆並び替え（ブラウザ内完結で0.1秒未満）
+  // 絞り込み＆並び替え（スペース有無を問わず完全一致照合）
   function applyFilters(resetPage = true) {
     const rawKw = keywordInput.value.trim();
     clearKeywordBtn.classList.toggle("show", rawKw.length > 0);
 
-    const terms = rawKw ? normalizeForSearch(rawKw).split(/[\s ]+/).filter(Boolean) : [];
+    const terms = rawKw ? normalizeForSearch(rawKw).split(/[\s\u3000]+/).filter(Boolean) : [];
     const fyVal = fySelect.value ? Number(fySelect.value) : null;
     const monthVal = monthSelect.value ? Number(monthSelect.value) : null;
     const circleVal = circleSelect.value;
@@ -599,7 +559,9 @@
       if (monthVal !== null && item.month !== monthVal) return false;
       if (circleVal && item.circle !== circleVal) return false;
       for (const t of terms) {
-        if (!item.searchBlob.includes(t)) return false;
+        if (!item.searchBlob.includes(t) && !item.searchBlobCompact.includes(t)) {
+          return false;
+        }
       }
       return true;
     });
@@ -672,7 +634,7 @@
     }
   }
 
-  // データ読み込み（Stale-While-Revalidate：キャッシュ即表示→裏で最新取得）
+  // データ読み込み（キャッシュ即表示→裏で最新取得）
   async function loadData(forceRefresh = false) {
     if (!GAS_API_URL) {
       allItems = prepareItems(DEMO_DATA.items);
@@ -682,7 +644,6 @@
       return;
     }
 
-    // 1. キャッシュがあれば待ち時間ゼロで即表示
     if (!forceRefresh) {
       try {
         const cached = localStorage.getItem(CACHE_KEY);
@@ -700,7 +661,6 @@
       statusText.textContent = "最新データを取得中...";
     }
 
-    // 2. GASから最新JSONを取得
     try {
       const url = forceRefresh
         ? `${GAS_API_URL}${GAS_API_URL.includes("?") ? "&" : "?"}refresh=1`
