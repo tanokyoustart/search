@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>仮説実験授業研究会 全国サークル例会資料 検索</title>
+  <meta name="description" content="全国サークルの定例会資料目録を年度・月・サークル・キーワードから瞬時に検索できるアーカイブです。" />
+  <!-- LINE・note共有時のカード表示用OGP -->
+  <meta property="og:title" content="全国サークル例会資料 検索" />
+  <meta property="og:description" content="年度・月・サークル名・授業書名から全国の例会資料をすぐ探せます。" />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --accent-hover: #1d4ed8;
+      --tag-bg: #f3f4f6;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.12rem;
+      letter-spacing: 0.01em;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .status-area {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .badge-demo {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .btn-ghost {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .btn-ghost:hover { background: var(--tag-bg); }
+
+    main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 18px 16px 48px;
+    }
+
+    /* 検索パネル */
+    .filter-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      margin-bottom: 16px;
+    }
+    .search-row {
+      position: relative;
+      margin-bottom: 12px;
+    }
+    .search-input {
+      width: 100%;
+      padding: 11px 38px 11px 14px;
+      font-size: 0.98rem;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .clear-x {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 1.15rem;
+      cursor: pointer;
+      display: none;
+      padding: 4px 6px;
+    }
+    .clear-x.show { display: block; }
+
+    .select-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 720px) {
+      .select-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .field label {
+      display: block;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field select {
+      width: 100%;
+      padding: 9px 10px;
+      font-size: 0.9rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--text);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 2px 14px;
+      font-size: 0.88rem;
+    }
+    .hit-count strong {
+      font-size: 1.15rem;
+      color: var(--accent);
+      margin: 0 2px;
+    }
+    .reset-link {
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-size: 0.84rem;
+      cursor: pointer;
+      padding: 4px 6px;
+      text-decoration: underline;
+    }
+    .reset-link:disabled {
+      color: var(--muted);
+      text-decoration: none;
+      cursor: default;
+      opacity: 0.5;
+    }
+
+    /* 結果カード */
+    .result-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      transition: border-color 0.15s;
+    }
+    .card:hover { border-color: #cbd5e1; }
+    .card-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 0.8rem;
+    }
+    .ym-pill {
+      background: #1f2937;
+      color: #ffffff;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .circle-pill {
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+    .circle-pill:hover { background: #dbeafe; }
+    .author-btn {
+      color: var(--muted);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      font-size: 0.82rem;
+    }
+    .author-btn:hover { color: var(--text); text-decoration: underline; }
+
+    .card-title {
+      margin: 0 0 6px;
+      font-size: 1.03rem;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+    .card-summary {
+      margin: 0 0 8px;
+      font-size: 0.88rem;
+      color: #374151;
+    }
+    .card-memo {
+      margin: 0 0 8px;
+      font-size: 0.82rem;
+      color: #4b5563;
+      background: #f9fafb;
+      border-left: 3px solid #9ca3af;
+      padding: 4px 10px;
+      border-radius: 0 6px 6px 0;
+    }
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tag-btn {
+      border: 1px solid var(--border);
+      background: var(--tag-bg);
+      color: #374151;
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+    .tag-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 42px 16px;
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+    .more-wrap {
+      text-align: center;
+      margin-top: 18px;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 24px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    footer {
+      max-width: 980px;
+      margin: 24px auto 0;
+      padding: 14px 16px 32px;
+      border-top: 1px solid var(--border);
+      font-size: 0.76rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <h1>全国サークル例会資料 検索</h1>
+      <p>年度・月・サークル・キーワードで目録を瞬時に絞り込み</p>
+    </div>
+    <div class="status-area">
+      <span id="statusText">読み込み中...</span>
+      <button type="button" id="refreshBtn" class="btn-ghost" title="スプレッドシートの最新状態を取得">更新</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="filter-panel" aria-label="検索条件">
+    <div class="search-row">
+      <input
+        type="search"
+        id="keywordInput"
+        class="search-input"
+        placeholder="キーワード検索（例：力と運動 実験、著者名、スペース区切りでAND検索）"
+        autocomplete="off"
+      />
+      <button type="button" id="clearKeywordBtn" class="clear-x" aria-label="検索語をクリア">×</button>
+    </div>
+
+    <div class="select-grid">
+      <div class="field">
+        <label for="fySelect">年度（4月〜翌3月）</label>
+        <select id="fySelect"><option value="">すべての年度</option></select>
+      </div>
+      <div class="field">
+        <label for="monthSelect">月</label>
+        <select id="monthSelect"><option value="">すべての月</option></select>
+      </div>
+      <div class="field">
+        <label for="circleSelect">サークル（データ有のみ）</label>
+        <select id="circleSelect"><option value="">すべてのサークル</option></select>
+      </div>
+      <div class="field">
+        <label for="sortSelect">並び順</label>
+        <select id="sortSelect">
+          <option value="ym_desc">新しい順</option>
+          <option value="ym_asc">古い順</option>
+          <option value="circle_asc">サークル名順</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <div class="hit-count">該当 <strong id="hitCount">0</strong> 件 <span id="totalHint"></span></div>
+    <button type="button" id="resetBtn" class="reset-link" disabled>絞り込みをリセット</button>
+  </div>
+
+  <div id="resultList" class="result-list"></div>
+
+  <div id="moreWrap" class="more-wrap" style="display:none;">
+    <button type="button" id="moreBtn" class="btn-primary">さらに表示</button>
+  </div>
+</main>
+
+<footer>
+  <span>※ 本画面には目録情報のみが表示されます（資料原本は非公開管理）。</span>
+  <span id="versionInfo">v1.0.0</span>
+</footer>
+
+<script>
+(() => {
+  // ==============================================================
+  // 【設定】GASをウェブアプリとしてデプロイしたURLをここに貼り付け
+  // 空欄 "" のまま開くと、下のダミーデータで動作確認できます。
+  // ==============================================================
+  const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyD1TJ6ESib-rGEermbqQ3IDDsgtBCrpzxfPLAHboyPZ9pp8hA4aWrWrKiOjsNZtZrD/exec";
+
+  const CACHE_KEY = "kasetsu_catalog_cache_v1";
+  const PAGE_SIZE = 50;
+
+  // 動作確認用ダミーデータ（初期6サークル・複数年度を想定）
+  const DEMO_DATA = {
+    updatedAt: "2026-12-30 12:00 (デモ)",
+    items: [
+      {
+        ym: "2026-11", circle: "多摩たのしい授業サークル",
+        title: "《力と運動》を高校物理基礎の導入でやってみた記録",
+        author: "高野 圭",
+        keywords: ["力と運動", "高校物理", "授業記録", "慣性の法則"],
+        summary: "40人学級での予想分布と討論の盛り上がり、生徒の感想変化をまとめた実践報告。",
+        memo: "配付プリントの改訂ポイントあり"
+      },
+      {
+        ym: "2026-11", circle: "札幌仮説サークル",
+        title: "ストローとクリップで作る簡単ベンハムのコマ",
+        author: "佐藤 健一",
+        keywords: ["ものづくり", "ベンハムのコマ", "光と色", "錯視"],
+        summary: "100円ショップ材料だけで30人分を20分で準備できる工作手順と回すコツ。",
+        memo: ""
+      },
+      {
+        ym: "2026-11", circle: "名古屋たのしい授業の会",
+        title: "《もしも原子が見えたなら》授業後の「原子モデル作り」",
+        author: "鈴木 真由美",
+        keywords: ["もしも原子が見えたなら", "発泡スチロール球", "分子模型", "小学校"],
+        summary: "分子模型づくりを通して子どもたちの気体イメージがどう変わったかの記録。",
+        memo: ""
+      },
+      {
+        ym: "2026-10", circle: "多摩たのしい授業サークル",
+        title: "《花と実》の季節外れ実践と身近な植物の調達リスト",
+        author: "中村 文",
+        keywords: ["花と実", "植物", "教材準備", "中学校"],
+        summary: "秋でも観察しやすい花と実の組み合わせと、スーパーで手に入る代替素材の提案。",
+        memo: ""
+      },
+      {
+        ym: "2026-07", circle: "大阪仮説サークル",
+        title: "CDホバークラフトの摩擦実験と自作アレンジ",
+        author: "山本 大輔",
+        keywords: ["力と運動", "ものづくり", "CDホバークラフト", "摩擦"],
+        summary: "風船の口金にペットボトルキャップを使い、繰り返し安定して滑らせる改良案。",
+        memo: ""
+      },
+      {
+        ym: "2026-02", circle: "福岡たのしい授業サークル",
+        title: "《磁石》の授業書で意外な予想が出た場面の分析",
+        author: "田中 陽子",
+        keywords: ["磁石", "授業記録", "予想変更", "小学校"],
+        summary: "クリップが連なる問題でクラスの意見が真っ二つに分かれた討論の逐語記録。",
+        memo: "2025年度（2月実施）のデータ確認用"
+      },
+      {
+        ym: "2025-11", circle: "仙台仮説サークル",
+        title: "《ばねと力》の実験器具を安価に自作する工夫",
+        author: "高橋 誠",
+        keywords: ["ばねと力", "実験器具", "ものづくり", "中学校"],
+        summary: "ホームセンターの部材で複数班分のばね実験スタンドを組み立てた製作メモ。",
+        memo: ""
+      },
+      {
+        ym: "2025-11", circle: "札幌仮説サークル",
+        title: "科学読み物『板倉聖宣の科学史』輪読会まとめ",
+        author: "伊藤 恵",
+        keywords: ["科学史", "読み物", "サークル運営"],
+        summary: "例会後半の30分で行った科学史テキストの輪読と参加者からの問いかけ一覧。",
+        memo: ""
+      }
+    ]
+  };
+
+  // 状態管理
+  let allItems = [];
+  let filteredItems = [];
+  let visibleCount = PAGE_SIZE;
+
+  // DOM参照
+  const $ = id => document.getElementById(id);
+  const keywordInput = $("keywordInput");
+  const clearKeywordBtn = $("clearKeywordBtn");
+  const fySelect = $("fySelect");
+  const monthSelect = $("monthSelect");
+  const circleSelect = $("circleSelect");
+  const sortSelect = $("sortSelect");
+  const resultList = $("resultList");
+  const hitCount = $("hitCount");
+  const totalHint = $("totalHint");
+  const resetBtn = $("resetBtn");
+  const moreWrap = $("moreWrap");
+  const moreBtn = $("moreBtn");
+  const statusText = $("statusText");
+  const refreshBtn = $("refreshBtn");
+
+  // ユーティリティ
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function parseYm(ym) {
+    const m = String(ym || "").match(/^(\d{4})-(\d{2})$/);
+    if (!m) return { year: null, month: null, fy: null };
+    const year = Number(m[1]);
+    const month = Number(m[2]);
+    const fy = month >= 4 ? year : year - 1;
+    return { year, month, fy };
+  }
+
+  function normalizeForSearch(str) {
+    return String(str || "")
+      .toLowerCase()
+      .normalize("NFKC");
+  }
+
+  function prepareItems(rawItems) {
+    return (rawItems || []).map(item => {
+      const { year, month, fy } = parseYm(item.ym);
+      const keywords = Array.isArray(item.keywords) ? item.keywords : [];
+      const searchBlob = normalizeForSearch([
+        item.ym,
+        fy ? `${fy}年度` : "",
+        month ? `${month}月` : "",
+        item.circle,
+        item.title,
+        item.author,
+        keywords.join(" "),
+        item.summary,
+        item.memo
+      ].join(" "));
+      return { ...item, year, month, fy, keywords, searchBlob };
+    });
+  }
+
+  // プルダウン選択肢をデータから自動構築（データがある項目だけ出す）
+  function buildFilterOptions() {
+    const prevFy = fySelect.value;
+    const prevMonth = monthSelect.value;
+    const prevCircle = circleSelect.value;
+
+    const fyCounts = new Map();
+    const monthCounts = new Map();
+    const circleCounts = new Map();
+
+    allItems.forEach(item => {
+      if (item.fy) fyCounts.set(item.fy, (fyCounts.get(item.fy) || 0) + 1);
+      if (item.month) monthCounts.set(item.month, (monthCounts.get(item.month) || 0) + 1);
+      if (item.circle) circleCounts.set(item.circle, (circleCounts.get(item.circle) || 0) + 1);
+    });
+
+    // 年度（新しい順）
+    fySelect.innerHTML = '<option value="">すべての年度</option>';
+    [...fyCounts.entries()]
+      .sort((a, b) => b[0] - a[0])
+      .forEach(([fy, cnt]) => {
+        const opt = document.createElement("option");
+        opt.value = String(fy);
+        opt.textContent = `${fy}年度 (${cnt})`;
+        fySelect.appendChild(opt);
+      });
+
+    // 月（1月〜12月）
+    monthSelect.innerHTML = '<option value="">すべての月</option>';
+    for (let m = 1; m <= 12; m++) {
+      const cnt = monthCounts.get(m) || 0;
+      if (cnt === 0) continue;
+      const opt = document.createElement("option");
+      opt.value = String(m);
+      opt.textContent = `${m}月 (${cnt})`;
+      monthSelect.appendChild(opt);
+    }
+
+    // サークル（五十音順・件数付き）
+    circleSelect.innerHTML = '<option value="">すべてのサークル</option>';
+    [...circleCounts.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0], "ja"))
+      .forEach(([circle, cnt]) => {
+        const opt = document.createElement("option");
+        opt.value = circle;
+        opt.textContent = `${circle} (${cnt})`;
+        circleSelect.appendChild(opt);
+      });
+
+    fySelect.value = prevFy;
+    monthSelect.value = prevMonth;
+    circleSelect.value = prevCircle;
+  }
+
+  // 絞り込み＆並び替え（ブラウザ内完結で0.1秒未満）
+  function applyFilters(resetPage = true) {
+    const rawKw = keywordInput.value.trim();
+    clearKeywordBtn.classList.toggle("show", rawKw.length > 0);
+
+    const terms = rawKw ? normalizeForSearch(rawKw).split(/[\s ]+/).filter(Boolean) : [];
+    const fyVal = fySelect.value ? Number(fySelect.value) : null;
+    const monthVal = monthSelect.value ? Number(monthSelect.value) : null;
+    const circleVal = circleSelect.value;
+    const sortVal = sortSelect.value;
+
+    filteredItems = allItems.filter(item => {
+      if (fyVal !== null && item.fy !== fyVal) return false;
+      if (monthVal !== null && item.month !== monthVal) return false;
+      if (circleVal && item.circle !== circleVal) return false;
+      for (const t of terms) {
+        if (!item.searchBlob.includes(t)) return false;
+      }
+      return true;
+    });
+
+    if (sortVal === "ym_desc") {
+      filteredItems.sort((a, b) => (b.ym || "").localeCompare(a.ym || "") || a.circle.localeCompare(b.circle, "ja"));
+    } else if (sortVal === "ym_asc") {
+      filteredItems.sort((a, b) => (a.ym || "").localeCompare(b.ym || "") || a.circle.localeCompare(b.circle, "ja"));
+    } else if (sortVal === "circle_asc") {
+      filteredItems.sort((a, b) => a.circle.localeCompare(b.circle, "ja") || (b.ym || "").localeCompare(a.ym || ""));
+    }
+
+    const hasActiveFilter = Boolean(rawKw || fyVal !== null || monthVal !== null || circleVal);
+    resetBtn.disabled = !hasActiveFilter;
+
+    if (resetPage) visibleCount = PAGE_SIZE;
+    renderList();
+  }
+
+  function renderList() {
+    hitCount.textContent = filteredItems.length.toLocaleString();
+    totalHint.textContent = allItems.length > 0 ? `/ 全 ${allItems.length.toLocaleString()} 件` : "";
+
+    if (filteredItems.length === 0) {
+      resultList.innerHTML = `
+        <div class="empty-state">
+          条件に一致する資料が見つかりませんでした。<br>
+          年度や月の指定を外すか、別のキーワードでお試しください。
+        </div>`;
+      moreWrap.style.display = "none";
+      return;
+    }
+
+    const slice = filteredItems.slice(0, visibleCount);
+    const html = slice.map(item => {
+      const ymLabel = item.ym ? escapeHtml(item.ym.replace("-", "年") + "月") : "年月不明";
+      const tagsHtml = item.keywords.map(k =>
+        `<button type="button" class="tag-btn" data-keyword="${escapeHtml(k)}">#${escapeHtml(k)}</button>`
+      ).join("");
+      const memoHtml = item.memo
+        ? `<p class="card-memo">メモ：${escapeHtml(item.memo)}</p>`
+        : "";
+      const summaryHtml = item.summary
+        ? `<p class="card-summary">${escapeHtml(item.summary)}</p>`
+        : "";
+
+      return `
+        <article class="card">
+          <div class="card-meta">
+            <span class="ym-pill">${ymLabel}</span>
+            <button type="button" class="circle-pill" data-circle="${escapeHtml(item.circle)}">${escapeHtml(item.circle)}</button>
+            <button type="button" class="author-btn" data-keyword="${escapeHtml(item.author)}">著者：${escapeHtml(item.author)}</button>
+          </div>
+          <h2 class="card-title">${escapeHtml(item.title)}</h2>
+          ${summaryHtml}
+          ${memoHtml}
+          ${tagsHtml ? `<div class="tag-row">${tagsHtml}</div>` : ""}
+        </article>
+      `;
+    }).join("");
+
+    resultList.innerHTML = html;
+
+    if (filteredItems.length > visibleCount) {
+      const remain = filteredItems.length - visibleCount;
+      moreBtn.textContent = `さらに表示（残り ${remain} 件）`;
+      moreWrap.style.display = "block";
+    } else {
+      moreWrap.style.display = "none";
+    }
+  }
+
+  // データ読み込み（Stale-While-Revalidate：キャッシュ即表示→裏で最新取得）
+  async function loadData(forceRefresh = false) {
+    if (!GAS_API_URL) {
+      allItems = prepareItems(DEMO_DATA.items);
+      buildFilterOptions();
+      applyFilters(true);
+      statusText.innerHTML = '<span class="badge-demo">デモデータ表示中</span>';
+      return;
+    }
+
+    // 1. キャッシュがあれば待ち時間ゼロで即表示
+    if (!forceRefresh) {
+      try {
+        const cached = localStorage.getItem(CACHE_KEY);
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          allItems = prepareItems(parsed.items);
+          buildFilterOptions();
+          applyFilters(true);
+          statusText.textContent = `同期中... (前回: ${parsed.updatedAt || ""})`;
+        } else {
+          statusText.textContent = "目録を読み込み中...";
+        }
+      } catch (e) {}
+    } else {
+      statusText.textContent = "最新データを取得中...";
+    }
+
+    // 2. GASから最新JSONを取得
+    try {
+      const url = forceRefresh
+        ? `${GAS_API_URL}${GAS_API_URL.includes("?") ? "&" : "?"}refresh=1`
+        : GAS_API_URL;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      allItems = prepareItems(data.items || []);
+      buildFilterOptions();
+      applyFilters(false);
+      statusText.textContent = `更新: ${data.updatedAt || "最新"}`;
+
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+      } catch (e) {}
+    } catch (err) {
+      console.error(err);
+      statusText.textContent = allItems.length > 0
+        ? "オフライン（キャッシュ表示中）"
+        : "データの読み込みに失敗しました";
+    }
+  }
+
+  // イベント登録
+  keywordInput.addEventListener("input", () => applyFilters(true));
+  clearKeywordBtn.addEventListener("click", () => {
+    keywordInput.value = "";
+    applyFilters(true);
+    keywordInput.focus();
+  });
+  fySelect.addEventListener("change", () => applyFilters(true));
+  monthSelect.addEventListener("change", () => applyFilters(true));
+  circleSelect.addEventListener("change", () => applyFilters(true));
+  sortSelect.addEventListener("change", () => applyFilters(true));
+
+  resetBtn.addEventListener("click", () => {
+    keywordInput.value = "";
+    fySelect.value = "";
+    monthSelect.value = "";
+    circleSelect.value = "";
+    applyFilters(true);
+  });
+
+  moreBtn.addEventListener("click", () => {
+    visibleCount += PAGE_SIZE;
+    renderList();
+  });
+
+  refreshBtn.addEventListener("click", () => loadData(true));
+
+  // カード内の「サークル名」「著者名」「キーワードタグ」クリックで即絞り込み
+  resultList.addEventListener("click", e => {
+    const circleBtn = e.target.closest("[data-circle]");
+    if (circleBtn) {
+      circleSelect.value = circleBtn.dataset.circle;
+      applyFilters(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    const kwBtn = e.target.closest("[data-keyword]");
+    if (kwBtn) {
+      keywordInput.value = kwBtn.dataset.keyword;
+      applyFilters(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  });
+
+  // 初期実行
+  loadData(false);
+})();
+</script>
+</body>
+</html>
