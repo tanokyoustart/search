@@ -22,7 +22,9 @@
       --green: #047857;
       --green-soft: #ecfdf5;
       --green-border: #a7f3d0;
-      --green-hover: #065f46;
+      --paid: #b45309;
+      --paid-soft: #fffbeb;
+      --paid-border: #fcd34d;
       --tag-bg: #f3f4f6;
       --warn-bg: #fef3c7;
       --warn-text: #92400e;
@@ -293,7 +295,7 @@
       color: var(--text);
     }
 
-    /* 資料閲覧可のみ絞り込みチェック行 */
+    /* 資料閲覧可のみ／有料販売中のみ 絞り込みチェック行 */
     .filter-extra-row {
       margin-top: 12px;
       padding-top: 10px;
@@ -303,7 +305,7 @@
       flex-wrap: wrap;
       gap: 10px;
     }
-    .viewable-toggle {
+    .filter-toggle {
       display: inline-flex;
       align-items: center;
       gap: 7px;
@@ -318,24 +320,13 @@
       user-select: none;
       transition: all 0.15s;
     }
-    .viewable-toggle:hover {
-      border-color: var(--green-border);
-      background: var(--green-soft);
-      color: var(--green);
-    }
-    .viewable-toggle.active {
-      border-color: var(--green);
-      background: var(--green-soft);
-      color: var(--green);
-    }
-    .viewable-toggle input {
-      accent-color: var(--green);
+    .filter-toggle input {
       width: 15px;
       height: 15px;
       margin: 0;
       cursor: pointer;
     }
-    .viewable-cnt {
+    .toggle-cnt {
       background: #ffffff;
       border: 1px solid var(--border);
       color: var(--muted);
@@ -345,9 +336,33 @@
       font-weight: 700;
       line-height: 1.5;
     }
-    .viewable-toggle.active .viewable-cnt {
+
+    /* 閲覧可トグル */
+    .viewable-toggle input { accent-color: var(--green); }
+    .viewable-toggle:hover,
+    .viewable-toggle.active {
+      border-color: var(--green-border);
+      background: var(--green-soft);
+      color: var(--green);
+    }
+    .viewable-toggle.active { border-color: var(--green); }
+    .viewable-toggle.active .toggle-cnt {
       border-color: var(--green-border);
       color: var(--green);
+    }
+
+    /* 有料販売トグル */
+    .paid-toggle input { accent-color: var(--paid); }
+    .paid-toggle:hover,
+    .paid-toggle.active {
+      border-color: var(--paid-border);
+      background: var(--paid-soft);
+      color: var(--paid);
+    }
+    .paid-toggle.active { border-color: var(--paid); }
+    .paid-toggle.active .toggle-cnt {
+      border-color: var(--paid-border);
+      color: var(--paid);
     }
 
     .toolbar {
@@ -394,6 +409,9 @@
       transition: border-color 0.15s;
     }
     .card:hover { border-color: #cbd5e1; }
+    .card.is-paid {
+      border-left: 4px solid #f59e0b;
+    }
     .card-meta {
       display: flex;
       align-items: center;
@@ -421,6 +439,17 @@
       font-size: 0.8rem;
     }
     .circle-pill:hover { background: #dbeafe; }
+    .paid-pill {
+      display: inline-flex;
+      align-items: center;
+      background: var(--paid-soft);
+      color: var(--paid);
+      border: 1px solid var(--paid-border);
+      padding: 1px 9px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
     .author-btn {
       color: var(--muted);
       background: transparent;
@@ -754,7 +783,7 @@
         type="search"
         id="keywordInput"
         class="search-input"
-        placeholder="キーワード検索（例：力と運動 実験、著者名、スペース有無どちらでも検索可）"
+        placeholder="キーワード検索（例：力と運動、著者名、イベント名、スペース有無どちらでも可）"
         autocomplete="off"
       />
       <button type="button" id="clearKeywordBtn" class="clear-x" aria-label="検索語をクリア">×</button>
@@ -799,12 +828,17 @@
       </div>
     </div>
 
-    <!-- 資料閲覧可のみ絞り込みチェック -->
+    <!-- 資料閲覧可のみ／有料販売中のみ 絞り込みチェック -->
     <div class="filter-extra-row">
-      <label id="viewableToggleLabel" class="viewable-toggle">
+      <label id="viewableToggleLabel" class="filter-toggle viewable-toggle">
         <input type="checkbox" id="viewableOnlyCheck" />
         <span>資料閲覧可のみ表示</span>
-        <span id="viewableCountBadge" class="viewable-cnt">0</span>
+        <span id="viewableCountBadge" class="toggle-cnt">0</span>
+      </label>
+      <label id="paidToggleLabel" class="filter-toggle paid-toggle">
+        <input type="checkbox" id="paidOnlyCheck" />
+        <span>有料販売中のみ表示</span>
+        <span id="paidCountBadge" class="toggle-cnt">0</span>
       </label>
     </div>
   </section>
@@ -855,8 +889,8 @@
 </div>
 
 <footer>
-  <span>※ 許可されたサークルの資料のみ閲覧ボタンが表示されます（その他は目録のみ表示）。</span>
-  <span id="versionInfo">v1.4.0</span>
+  <span>※ 許可されたサークルの資料のみ閲覧ボタンが表示されます。有料資料のご購入は研究会名簿等から著者・主催者へ直接ご連絡ください。</span>
+  <span id="versionInfo">v1.5.0</span>
 </footer>
 
 <script>
@@ -866,14 +900,14 @@
   // ==============================================================
   const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyD1TJ6ESib-rGEermbqQ3IDDsgtBCrpzxfPLAHboyPZ9pp8hA4aWrWrKiOjsNZtZrD/exec";
 
-  const CACHE_KEY = "kasetsu_catalog_cache_v1_4";
+  const CACHE_KEY = "kasetsu_catalog_cache_v1_5";
   const PAGE_SIZE = 50;
   const QUICK_TAG_LIMIT = 8;
 
   // 動作確認用ダミーデータ
   const DEMO_DATA = {
-    updatedAt: "2026-12-31 02:00 (デモ)",
-    adminComment: "全国のサークル例会資料を検索できます。公開許可のあるサークル資料は「資料を見る」から閲覧できます。",
+    updatedAt: "2026-12-31 18:00 (デモ)",
+    adminComment: "全国のサークル例会資料を検索できます。有料販売中の資料については、研究会名簿等から著者・主催者へ直接お問い合わせください。",
     items: [
       {
         ym: "2026-11", circle: "多摩たのしい授業サークル",
@@ -882,7 +916,18 @@
         keywords: ["力と運動", "高校物理", "授業記録", "慣性の法則"],
         summary: "40人学級での予想分布と討論の盛り上がり、生徒の感想変化をまとめた実践報告。",
         memo: "配付プリントの改訂ポイントあり",
-        viewUrl: "https://drive.google.com/file/d/DEMO_ID/view"
+        viewUrl: "https://drive.google.com/file/d/DEMO_ID/view",
+        price: ""
+      },
+      {
+        ym: "2026-08", circle: "有料イベント",
+        title: "ものづくり実験セット解説冊子（特別講座テキスト）",
+        author: "山田太郎",
+        keywords: ["ものづくり", "特別講座", "実験テキスト"],
+        summary: "夏の特別講座で使用したオリジナル実験器具の作り方と指導案をまとめた冊子。",
+        memo: "夏の仮説実験ものづくり大会（主催：山田太郎）",
+        viewUrl: "",
+        price: "500円"
       }
     ]
   };
@@ -914,6 +959,9 @@
   const viewableToggleLabel = $("viewableToggleLabel");
   const viewableOnlyCheck = $("viewableOnlyCheck");
   const viewableCountBadge = $("viewableCountBadge");
+  const paidToggleLabel = $("paidToggleLabel");
+  const paidOnlyCheck = $("paidOnlyCheck");
+  const paidCountBadge = $("paidCountBadge");
   const resultList = $("resultList");
   const hitCount = $("hitCount");
   const totalHint = $("totalHint");
@@ -953,6 +1001,14 @@
       return s;
     }
     return "";
+  }
+
+  function formatPaidLabel(price) {
+    const p = String(price || "").trim();
+    if (!p) return "";
+    if (/要相談|相談/.test(p)) return `有料販売中（${p}）`;
+    if (/^(?:有料|あり|有|ON|TRUE)$/i.test(p)) return "有料販売中";
+    return `有料販売中：${p}`;
   }
 
   function renderAdminComment(comment) {
@@ -1018,7 +1074,9 @@
       const authorList = splitAuthors(author);
       const keywords = Array.isArray(item.keywords) ? item.keywords : [];
       const cleanKeywords = [...new Set(keywords.map(cleanKeywordLabel).filter(Boolean))];
-      const viewUrl = sanitizeDriveUrl(item.viewUrl);
+      const price = String(item.price || "").trim();
+      const isPaid = Boolean(price);
+      const viewUrl = isPaid ? "" : sanitizeDriveUrl(item.viewUrl);
       const searchBlob = normalizeForSearch([
         item.ym,
         fy ? `${fy}年度` : "",
@@ -1028,7 +1086,8 @@
         author,
         keywords.join(" "),
         item.summary,
-        item.memo
+        item.memo,
+        isPaid ? `有料販売中 有料 ${price}` : ""
       ].join(" "));
       const searchBlobCompact = searchBlob.replace(/[\s\u3000]+/g, "");
       return {
@@ -1040,6 +1099,8 @@
         fy,
         keywords,
         cleanKeywords,
+        price,
+        isPaid,
         viewUrl,
         searchBlob,
         searchBlobCompact
@@ -1189,7 +1250,8 @@
       fySelect.value ||
       monthSelect.value ||
       circleSelect.value ||
-      viewableOnlyCheck.checked
+      viewableOnlyCheck.checked ||
+      paidOnlyCheck.checked
     );
   }
 
@@ -1202,11 +1264,12 @@
     const monthVal = monthSelect.value ? Number(monthSelect.value) : null;
     const circleVal = circleSelect.value;
     const viewableOnly = viewableOnlyCheck.checked;
+    const paidOnly = paidOnlyCheck.checked;
     const sortVal = sortSelect.value;
 
     viewableToggleLabel.classList.toggle("active", viewableOnly);
+    paidToggleLabel.classList.toggle("active", paidOnly);
 
-    // 先に閲覧可チェック以外の条件で絞り込み、「今の条件のうち何件閲覧可か」を算出
     const baseMatched = allItems.filter(item => {
       if (fyVal !== null && item.fy !== fyVal) return false;
       if (monthVal !== null && item.month !== monthVal) return false;
@@ -1220,11 +1283,15 @@
     });
 
     const viewableInBase = baseMatched.filter(item => Boolean(item.viewUrl)).length;
+    const paidInBase = baseMatched.filter(item => item.isPaid).length;
     viewableCountBadge.textContent = viewableInBase.toLocaleString();
+    paidCountBadge.textContent = paidInBase.toLocaleString();
 
-    filteredItems = viewableOnly
-      ? baseMatched.filter(item => Boolean(item.viewUrl))
-      : baseMatched;
+    filteredItems = baseMatched.filter(item => {
+      if (viewableOnly && !item.viewUrl) return false;
+      if (paidOnly && !item.isPaid) return false;
+      return true;
+    });
 
     if (sortVal === "ym_desc") {
       filteredItems.sort((a, b) => (b.ym || "").localeCompare(a.ym || "") || a.circle.localeCompare(b.circle, "ja"));
@@ -1258,6 +1325,9 @@
     const slice = filteredItems.slice(0, visibleCount);
     const html = slice.map(item => {
       const ymLabel = item.ym ? escapeHtml(item.ym.replace("-", "年") + "月") : "年月不明";
+      const paidBadgeHtml = item.isPaid
+        ? `<span class="paid-pill">${escapeHtml(formatPaidLabel(item.price))}</span>`
+        : "";
       const tagsHtml = item.keywords.map(k => {
         const clean = cleanKeywordLabel(k) || k;
         return `<button type="button" class="tag-btn" data-toggle-term="${escapeHtml(clean)}">#${escapeHtml(k)}</button>`;
@@ -1289,10 +1359,11 @@
         : "";
 
       return `
-        <article class="card">
+        <article class="card${item.isPaid ? " is-paid" : ""}">
           <div class="card-meta">
             <span class="ym-pill">${ymLabel}</span>
             <button type="button" class="circle-pill" data-circle="${escapeHtml(item.circle)}">${escapeHtml(item.circle)}</button>
+            ${paidBadgeHtml}
             <button type="button" class="author-btn" data-toggle-term="${escapeHtml(authorClickTerm)}">著者：${escapeHtml(item.author)}</button>
           </div>
           <h2 class="card-title">${escapeHtml(item.title)}</h2>
@@ -1447,6 +1518,7 @@
   circleSelect.addEventListener("change", () => applyFilters(true));
   sortSelect.addEventListener("change", () => applyFilters(true));
   viewableOnlyCheck.addEventListener("change", () => applyFilters(true));
+  paidOnlyCheck.addEventListener("change", () => applyFilters(true));
 
   resetBtn.addEventListener("click", () => {
     keywordInput.value = "";
@@ -1454,6 +1526,7 @@
     monthSelect.value = "";
     circleSelect.value = "";
     viewableOnlyCheck.checked = false;
+    paidOnlyCheck.checked = false;
     applyFilters(true);
   });
 
