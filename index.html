@@ -510,6 +510,42 @@
       background: var(--accent-soft);
     }
 
+    /* カード右下エリア（資料IDコピー＋閲覧ボタン） */
+    .card-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+      flex-wrap: wrap;
+    }
+    .doc-id-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      color: var(--muted);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.72rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .doc-id-btn:hover {
+      border-color: #9ca3af;
+      color: var(--text);
+      background: var(--tag-bg);
+    }
+    .doc-id-btn.copied {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      font-weight: 600;
+    }
+
     /* 資料プレビューボタン */
     .view-doc-btn {
       display: inline-flex;
@@ -783,7 +819,7 @@
         type="search"
         id="keywordInput"
         class="search-input"
-        placeholder="キーワード検索（例：力と運動、著者名、イベント名、スペース有無どちらでも可）"
+        placeholder="キーワード検索（例：力と運動、著者名、イベント名、資料IDなど）"
         autocomplete="off"
       />
       <button type="button" id="clearKeywordBtn" class="clear-x" aria-label="検索語をクリア">×</button>
@@ -889,8 +925,8 @@
 </div>
 
 <footer>
-  <span>※ 許可されたサークルの資料のみ閲覧ボタンが表示されます。有料資料のご購入は研究会名簿等から著者・主催者へ直接ご連絡ください。</span>
-  <span id="versionInfo">v1.5.0</span>
+  <span>※ 各資料右下のID（タップでコピー）をお伝えいただくと修正・削除依頼がスムーズです。有料資料のご購入は研究会名簿等から著者・主催者へ直接ご連絡ください。</span>
+  <span id="versionInfo">v1.6.0</span>
 </footer>
 
 <script>
@@ -898,18 +934,19 @@
   // ==============================================================
   // 【設定】GASをウェブアプリとしてデプロイしたURLをここに貼り付け
   // ==============================================================
-  const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyD1TJ6ESib-rGEermbqQ3IDDsgtBCrpzxfPLAHboyPZ9pp8hA4aWrWrKiOjsNZtZrD/exec";
+  const GAS_API_URL = "";
 
-  const CACHE_KEY = "kasetsu_catalog_cache_v1_5";
+  const CACHE_KEY = "kasetsu_catalog_cache_v1_6";
   const PAGE_SIZE = 50;
   const QUICK_TAG_LIMIT = 8;
 
   // 動作確認用ダミーデータ
   const DEMO_DATA = {
-    updatedAt: "2026-12-31 18:00 (デモ)",
-    adminComment: "全国のサークル例会資料を検索できます。有料販売中の資料については、研究会名簿等から著者・主催者へ直接お問い合わせください。",
+    updatedAt: "2026-12-31 18:30 (デモ)",
+    adminComment: "全国のサークル例会資料を検索できます。資料の修正・削除依頼の際は、カード右下のID（タップでコピー）をお知らせください。",
     items: [
       {
+        docId: "1aB3cD4e",
         ym: "2026-11", circle: "多摩たのしい授業サークル",
         title: "《力と運動》を高校物理基礎の導入でやってみた記録",
         author: "高野圭",
@@ -920,6 +957,7 @@
         price: ""
       },
       {
+        docId: "1xY9zW8v",
         ym: "2026-08", circle: "有料イベント",
         title: "ものづくり実験セット解説冊子（特別講座テキスト）",
         author: "山田太郎",
@@ -1011,6 +1049,29 @@
     return `有料販売中：${p}`;
   }
 
+  async function copyTextToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (e) {}
+    }
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
   function renderAdminComment(comment) {
     const text = String(comment || "").trim();
     if (text) {
@@ -1070,6 +1131,7 @@
   function prepareItems(rawItems) {
     return (rawItems || []).map(item => {
       const { year, month, fy } = parseYm(item.ym);
+      const docId = String(item.docId || "").trim();
       const author = normalizeAuthor(item.author);
       const authorList = splitAuthors(author);
       const keywords = Array.isArray(item.keywords) ? item.keywords : [];
@@ -1078,6 +1140,7 @@
       const isPaid = Boolean(price);
       const viewUrl = isPaid ? "" : sanitizeDriveUrl(item.viewUrl);
       const searchBlob = normalizeForSearch([
+        docId,
         item.ym,
         fy ? `${fy}年度` : "",
         month ? `${month}月` : "",
@@ -1092,6 +1155,7 @@
       const searchBlobCompact = searchBlob.replace(/[\s\u3000]+/g, "");
       return {
         ...item,
+        docId,
         author,
         authorList,
         year,
@@ -1340,6 +1404,10 @@
         : "";
       const authorClickTerm = item.authorList.length === 1 ? item.authorList[0] : item.author;
 
+      const docIdBtnHtml = item.docId
+        ? `<button type="button" class="doc-id-btn" data-copy-id="${escapeHtml(item.docId)}" title="クリックで資料IDをコピー（修正・削除依頼用）">ID: ${escapeHtml(item.docId)}</button>`
+        : "";
+
       const viewBtnHtml = item.viewUrl
         ? `<a href="${escapeHtml(item.viewUrl)}" target="_blank" rel="noopener noreferrer" class="view-doc-btn">
              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1351,10 +1419,14 @@
            </a>`
         : "";
 
-      const bottomHtml = (tagsHtml || viewBtnHtml)
+      const actionsHtml = (docIdBtnHtml || viewBtnHtml)
+        ? `<div class="card-actions">${docIdBtnHtml}${viewBtnHtml}</div>`
+        : "";
+
+      const bottomHtml = (tagsHtml || actionsHtml)
         ? `<div class="card-bottom">
              <div class="tag-row">${tagsHtml}</div>
-             ${viewBtnHtml}
+             ${actionsHtml}
            </div>`
         : "";
 
@@ -1580,7 +1652,21 @@
     toggleSearchTerm(btn.dataset.toggleTerm);
   });
 
-  resultList.addEventListener("click", e => {
+  resultList.addEventListener("click", async e => {
+    const copyBtn = e.target.closest("[data-copy-id]");
+    if (copyBtn) {
+      const idText = copyBtn.dataset.copyId;
+      const ok = await copyTextToClipboard(idText);
+      const original = `ID: ${idText}`;
+      copyBtn.textContent = ok ? "コピー済" : original;
+      copyBtn.classList.add("copied");
+      setTimeout(() => {
+        copyBtn.textContent = original;
+        copyBtn.classList.remove("copied");
+      }, 1500);
+      return;
+    }
+
     const circleBtn = e.target.closest("[data-circle]");
     if (circleBtn) {
       circleSelect.value = circleBtn.dataset.circle;
